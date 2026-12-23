@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>King George chooser</title>
+<meta name="description" content="A model picks the 2025 King George VI Chase from past form and is scored against the betting market.">
+<style>
+  :root {
+    --page: #f9f9f9; --card: #ffffff; --ink: #191919; --muted: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --form: #257de0; --market: #f47230; --yours: #00b894;
+    --turf: #cfe5c3; --track: #b3d6a4; --rail: #ffffff; --fence: #4d6b3c; --board: #e08a3c; --horse: #7a7a7a; --coat: #6b4a33; --shade: #0002; --sky: #e6f0f8; --tree: #a9c7a0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0b; --card: #191919; --ink: #efefef; --muted: #9c9c9c;
+      --grid: #303030; --axis: #474747; --form: #338ced; --market: #e76624; --yours: #00a888;
+      --turf: #1d3322; --track: #29482f; --rail: #56775a; --fence: #86a873; --board: #b5692a; --horse: #a8a8a8; --coat: #a27c5f; --shade: #0005; --sky: #141c24; --tree: #1f3426;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 1.2rem; margin: 0 0 4px; }
+  h3 { font-size: 1rem; margin: 0 0 4px; }
+  p { margin: 0 0 12px; max-width: 70ch; }
+  a { color: var(--form); }
+  .muted { color: var(--muted); }
+  .headline { font-size: 1.15rem; margin: 16px 0 0; }
+  section { background: var(--card); border: 1px solid var(--grid); border-radius: 8px; padding: 20px; margin-top: 20px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 12px 0; }
+  label { color: var(--muted); font-size: .92rem; }
+  select, button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--axis); border-radius: 6px; padding: 5px 10px; }
+  select { margin-left: 6px; }
+  button { cursor: pointer; }
+  button.main { background: var(--ink); color: var(--card); border-color: var(--ink); font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--form); outline-offset: 2px; }
+  input[type=range] { accent-color: var(--form); width: min(340px, 70vw); vertical-align: middle; }
+  .race { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 16px; }
+  #finish { margin-top: 14px; }
+  canvas { width: 100%; display: block; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
+  .board { font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .board ol { list-style: none; margin: 6px 0 0; padding: 0; }
+  .board li { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--grid); }
+  .board li span:first-child { width: 1.6em; text-align: right; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--horse); }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .9rem; margin: 10px 0 0; }
+  .key .dot { margin-right: 6px; }
+  .result { min-height: 1.6em; margin: 10px 0 0; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
+  th button { border: 0; padding: 0; color: inherit; font-weight: inherit; background: none; }
+  th[aria-sort] button { color: var(--ink); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+  td small { color: var(--muted); display: block; }
+  tr.runner { cursor: pointer; }
+  tr.runner:hover td, tr.chosen td { background: color-mix(in srgb, var(--yours) 11%, transparent); }
+  .pair { width: 40%; min-width: 210px; }
+  .bar { display: flex; align-items: center; gap: 6px; height: 15px; font-size: .8rem; font-variant-numeric: tabular-nums; }
+  .bar i { display: block; height: 9px; border-radius: 0 4px 4px 0; min-width: 1px; }
+  .why { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; }
+  .effect { display: grid; grid-template-columns: 150px 1fr 48px; gap: 8px; align-items: center; font-size: .92rem; padding: 3px 0; }
+  .effect div { position: relative; height: 12px; }
+  .effect div::before { content: ""; position: absolute; left: 50%; top: -5px; bottom: -5px; border-left: 1px solid var(--axis); }
+  .effect i { position: absolute; top: 0; height: 12px; }
+  .effect b { font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  svg text { fill: var(--muted); font-size: 12px; }
+  svg text.ink { fill: var(--ink); }
+  #tip { position: fixed; pointer-events: none; background: var(--card); border: 1px solid var(--axis); border-radius: 6px;
+    padding: 5px 9px; font-size: .86rem; box-shadow: 0 2px 8px #0003; opacity: 0; z-index: 5; max-width: 260px; }
+  @media (max-width: 760px) {
+    .race, .two, .why { grid-template-columns: minmax(0, 1fr); }
+    select { max-width: 100%; }
+    .controls label:has(#mode) { width: 100%; }
+    #mode { width: 100%; margin: 4px 0 0; }
+    .two svg text { font-size: 15px; }
+    th, td { padding: 6px 4px; }
+    .pair { min-width: 130px; }
+    section { padding: 16px 12px; }
+    .effect { grid-template-columns: 128px 1fr 44px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>King George chooser</h1>
+  <p class="muted">Can a model that only knows the horses' past form pick the winner on Boxing Day, and can it beat the betting market?</p>
+  <p class="headline" id="headline"></p>
+  <div class="controls">
+    <label>Your horse <select id="mine"></select></label>
+  </div>
+
+  <section>
+    <h2>The 2025 King George VI Chase</h2>
+    <p class="muted" id="racenote"></p>
+    <div class="controls">
+      <label>Show <select id="mode">
+        <option value="real">What really happened</option>
+        <option value="form">A made-up race, using the model's chances</option>
+        <option value="market">A made-up race, using the market's chances</option>
+      </select></label>
+      <button class="main" id="go">Start the race</button>
+      <button id="skip">Skip to the finish</button>
+    </div>
+    <div class="race">
+      <canvas id="course" role="img" aria-label="The runners seen from the side, with a small map of the course. The order is listed beside it."></canvas>
+      <div class="board"><strong id="stage"></strong><ol id="order"></ol></div>
+    </div>
+    <div class="key" id="key"></div>
+    <p class="result" id="result" aria-live="polite"></p>
+    <div id="finish"></div>
+  </section>
+
+  <section>
+    <h2>Every runner's chance</h2>
+    <p class="muted">Select a horse to see why the model rates it as it does. The market's chance comes from the starting price, with the bookmakers' margin taken out.</p>
+    <div class="scroll"><table>
+      <thead><tr id="heads"></tr></thead><tbody id="runners"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2 id="whytitle"></h2>
+    <p id="whytext"></p>
+    <div class="why"><div id="effects"></div><div class="muted" id="facts"></div></div>
+  </section>
+
+  <section>
+    <h2>Does it beat the betting market?</h2>
+    <p id="verdict"></p>
+    <div class="two">
+      <div><h3>How much better than guessing?</h3>
+        <p class="muted">Fall in log loss per race against giving every runner an equal chance, in <span class="racecount"></span> unseen races. Longer is better.</p><div id="scores"></div></div>
+      <div><h3>Return on £1 bets</h3>
+        <p class="muted">At starting prices. Lines show the 95% range.</p><div id="returns"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>When it says 20%, does it happen 20% of the time?</h2>
+    <p class="muted">Runners in the unseen races, in eight groups from least to most likely. Points on the dashed line are perfectly judged.</p>
+    <div class="two" id="calibration"></div>
+  </section>
+
+  <p class="muted" style="margin-top:24px">Data: <a href="https://www.kaggle.com/datasets/deltaromeo/horse-racing-results-ukireland-2015-2025">UK and Irish racing results on Kaggle</a>, to 26 December 2025.
+    Method and limitations are in the <a href="https://github.com/TomTomTest1/king-george-chooser">project README</a>.
+    A demonstration project, not betting advice.</p>
+</main>
+<div id="tip"></div>
+<script>
+const DATA = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const M = DATA.metrics, S = M.scores, runners = DATA.runners;
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
+const signed = v => (v < 0 ? "−" : "+") + Math.abs(v * 100).toFixed(1) + "%";
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const count = n => n.toLocaleString("en-GB");
+const outcome = r => r.position === 1 ? "won" : r.position ? nth(r.position) : "pulled up";
+// Two horses shared favouritism. If the model picked one of them, the other wears the favourite's colour.
+const pick = runners[0], winner = runners.find(r => r.position === 1);
+const favourites = runners.filter(r => r.market === Math.max(...runners.map(x => x.market)));
+const favourite = favourites.find(r => r !== pick) || pick, joint = favourites.length > 1 ? "Joint favourite" : "Favourite";
+let mine = winner, sort = "form";
+
+// ---------- tooltip ----------
+function tip(event, html) {
+  const box = $("tip");
+  if (!html) { box.style.opacity = 0; return; }
+  box.innerHTML = html; box.style.opacity = 1;
+  box.style.left = Math.max(4, Math.min(event.clientX + 14, innerWidth - box.offsetWidth - 8)) + "px";
+  box.style.top = Math.max(4, event.clientY - box.offsetHeight - 10) + "px";
+}
+document.addEventListener("pointermove", e => {
+  const mark = e.target.closest?.("[data-tip]");
+  if (mark) tip(e, mark.dataset.tip); else if (e.target.id !== "course") tip(e, "");
+});
+
+// ---------- the race ----------
+const canvas = $("course"), ctx = canvas.getContext("2d");
+const HOME = DATA.fences + 0.7;  // the winning post, counted in fences
+const POINTS = [...DATA.checkpoints, HOME];
+let scale = 1, small = false, view = { w: 1000, h: 500 }, race = null, frame = 0;
+const colour = r => r === mine ? "--yours" : r === pick ? "--form" : r === favourite ? "--market" : "--horse";
+const special = r => [pick, favourite, mine].includes(r);
+
+function newRace(mode) {
+  const field = runners.map((r, i) => ({ r, lane: i, stride: i * 1.7, place: r.position, gaps: [...r.gaps, r.beaten_by ?? 40], exit: r.exit }));
+  if (mode !== "real") {
+    // Adding random Gumbel noise to the log chances makes each horse win exactly as often as its chance says.
+    for (const h of field) h.luck = Math.log(h.r[mode]) - Math.log(-Math.log(Math.random()));
+    let behind = 0;
+    field.slice().sort((a, b) => b.luck - a.luck).forEach((h, i) => {
+      if (i) behind += 0.1 + Math.random() * 1.1 * i;
+      h.place = i + 1; h.exit = null;
+      const early = Math.random() * 8;
+      h.gaps = POINTS.map(p => { const t = (p / HOME) ** 3; return early * (1 - t) + behind * t + Math.random() * 1.2 * (1 - t); });
+      h.gaps[POINTS.length - 1] = behind;
+    });
+  }
+  field.sort((a, b) => a.r.number - b.r.number).forEach((h, i) => { h.lane = i; });
+  return { mode, field, time: 0 };
+}
+function gapAt(h, p) {  // lengths behind the leader, eased between the known points
+  let i = 0;
+  while (i < POINTS.length - 2 && p > POINTS[i + 1]) i++;
+  const t = Math.min(1, Math.max(0, (p - POINTS[i]) / (POINTS[i + 1] - POINTS[i])));
+  return h.gaps[i] + (h.gaps[i + 1] - h.gaps[i]) * t * t * (3 - 2 * t);
+}
+
+function limb(points, width) {
+  ctx.lineWidth = width; ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+}
+function drawHorse(x, y, stride, silks, number, air) {
+  ctx.save(); ctx.translate(x, y); ctx.lineCap = ctx.lineJoin = "round";
+  ctx.fillStyle = css("--shade"); ctx.beginPath(); ctx.ellipse(-2, 1, 34, 4, 0, 0, 7); ctx.fill();
+  ctx.translate(0, -air); ctx.rotate(air ? -0.05 : 0.025 * Math.sin(stride));
+  ctx.strokeStyle = ctx.fillStyle = css("--coat");
+  for (const [hip, phase, front] of [[-19, 0.5, -1], [-16, 0, -1], [14, 2.6, 1], [17, 2.1, 1]]) {
+    const swing = air ? front * 0.95 : 0.85 * Math.sin(stride + phase), bend = air ? -front * 0.5 : 0.7 * Math.max(0, Math.cos(stride + phase));
+    const knee = [hip + 13 * Math.sin(swing), -20 + 13 * Math.cos(swing)];
+    limb([[hip, -22], knee, [knee[0] + 12 * Math.sin(swing - bend), knee[1] + 11 * Math.cos(swing - bend)]], 3.4);
+  }
+  ctx.beginPath(); ctx.ellipse(-1, -25, 25, 9.5, -0.03, 0, 7); ctx.fill();
+  limb([[16, -28], [31, -43]], 10); limb([[32, -44], [43, -39]], 6.5); limb([[31, -47], [32, -51]], 2.5);
+  limb([[-24, -29], [-33, -26], [-38, -19]], 3.5);
+  ctx.fillStyle = "#fff"; ctx.fillRect(-10, -33, 13, 11);
+  ctx.fillStyle = "#191919"; ctx.font = "700 9px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(number, -3.5, -27);
+  ctx.strokeStyle = "#f4f4f4"; limb([[-2, -36], [5, -31], [2, -24]], 4);
+  ctx.strokeStyle = ctx.fillStyle = css(silks);
+  limb([[-3, -38], [9, -47]], 9.5); limb([[8, -45], [18, -38]], 3.5);
+  ctx.beginPath(); ctx.arc(15, -53, 5.5, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+// The map: a right-handed triangle of about a mile and five furlongs, so three miles is 1.85 laps.
+const MAP = (() => {
+  const c = [[186, 92], [26, 92], [70, 24]], out = [];
+  for (let i = 0; i < 3; i++) {
+    const [p, q, r] = [c[i], c[(i + 1) % 3], c[(i + 2) % 3]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    for (let t = 0; t < 1; t += 0.04) out.push(mix(p, q, 0.24 + 0.52 * t));
+    for (let t = 0; t < 1; t += 0.1) out.push(mix(mix(mix(p, q, 0.76), q, t), mix(q, mix(q, r, 0.24), t), t));
+  }
+  const length = [0];
+  for (let i = 1; i <= out.length; i++) length.push(length[i - 1] + Math.hypot(out[i % out.length][0] - out[i - 1][0], out[i % out.length][1] - out[i - 1][1]));
+  return { out, length, post: 0.3 };
+})();
+function mapPoint(p) {
+  const u = (((MAP.post - 1.85 * (1 - p / HOME)) % 1) + 1) % 1 * MAP.length.at(-1);
+  return MAP.out[Math.max(0, MAP.length.findIndex(l => l > u) - 1)];
+}
+function drawMap(lead) {
+  ctx.save(); ctx.translate(small ? 8 : 12, 8); ctx.lineJoin = "round";
+  ctx.fillStyle = css("--card"); ctx.globalAlpha = 0.88; ctx.beginPath(); ctx.roundRect(0, 0, 212, 116, 6); ctx.fill(); ctx.globalAlpha = 1;
+  const line = (colour, width) => { ctx.strokeStyle = css(colour); ctx.lineWidth = width; ctx.beginPath(); MAP.out.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke(); };
+  line("--fence", 11); line("--track", 8);
+  const [fx] = mapPoint(HOME); ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, 83); ctx.lineTo(fx, 101); ctx.stroke();
+  ctx.fillStyle = css("--ink"); ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Finish", fx, 109);
+  const [x, y] = mapPoint(lead); ctx.fillStyle = css("--ink"); ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill(); ctx.strokeStyle = css("--card"); ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+}
+function drawRace() {
+  const lead = HOME * Math.min(race.time, 1), front = small ? 520 : 880, horizon = 138, spacing = 1000;
+  const lane = small ? 41 : 39, first = small ? 206 : 196, bottom = view.h;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.fillStyle = css("--sky"); ctx.fillRect(0, 0, view.w, horizon);
+  // trees and stands drift past slowly, which gives the scene some depth
+  for (let i = -1; i < 12; i++) {
+    const x = i * 110 - (lead * 60) % 110; ctx.fillStyle = css("--tree");
+    ctx.beginPath(); ctx.ellipse(x + 40, horizon, 62, 24 + (i & 1) * 6, 0, Math.PI, 0); ctx.fill();
+  }
+  ctx.fillStyle = css("--turf"); ctx.fillRect(0, horizon, view.w, bottom - horizon);
+  for (let i = -1; i < 14; i++) {  // mown stripes
+    const x = i * 200 - (lead * spacing) % 200; ctx.fillStyle = css("--track"); ctx.globalAlpha = 0.45;
+    ctx.beginPath(); ctx.moveTo(x + 30, horizon + 12); ctx.lineTo(x + 130, horizon + 12); ctx.lineTo(x + 100, bottom - 8); ctx.lineTo(x, bottom - 8); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.strokeStyle = css("--rail"); ctx.lineWidth = 4;
+  for (const y of [horizon + 10, bottom - 6]) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(view.w, y); ctx.stroke(); }
+
+  const skew = y => (bottom - y) * 0.09;  // fences lean the same way as the stripes
+  const fenceAt = (n, y) => front + (n - lead) * spacing + skew(y) - skew(first + 4 * lane);
+  for (let n = Math.max(1, Math.floor(lead) - 1); n <= Math.min(DATA.fences, Math.ceil(lead) + 1); n++) {
+    const a = fenceAt(n, horizon + 22), b = fenceAt(n, bottom - 14);
+    if (a < -60 || b > view.w + 60) continue;
+    ctx.fillStyle = css("--board"); ctx.beginPath(); ctx.moveTo(a - 9, horizon + 22); ctx.lineTo(a, horizon + 22); ctx.lineTo(b, bottom - 14); ctx.lineTo(b - 9, bottom - 14); ctx.fill();
+    ctx.fillStyle = css("--fence"); ctx.beginPath(); ctx.moveTo(a, horizon + 2); ctx.lineTo(a + 16, horizon + 2); ctx.lineTo(b + 16, bottom - 14); ctx.lineTo(b, bottom - 14); ctx.fill();
+    ctx.fillStyle = css("--ink"); ctx.font = "600 13px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(`Fence ${n}`, a + 8, horizon - 6);
+  }
+  const post = [fenceAt(HOME, horizon), fenceAt(HOME, bottom)];
+  if (post[0] < view.w + 60) {
+    ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(post[0] + 43, horizon - 30); ctx.lineTo(post[0] + 43, horizon + 10); ctx.lineTo(post[1] + 43, bottom - 6); ctx.stroke();
+    ctx.fillStyle = "#dc3c3d"; ctx.beginPath(); ctx.arc(post[0] + 43, horizon - 36, 11, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(post[0] + 43, horizon - 36, 5, 0, 7); ctx.fill();
+  }
+  const state = race.field.map(h => ({ h, gap: gapAt(h, lead), out: Boolean(h.exit) && lead >= h.exit }));
+  for (const { h, gap, out } of state) {  // far side first, so nearer horses overlap farther ones
+    const y = first + h.lane * lane, slant = skew(y) - skew(first + 4 * lane);
+    const x = front - (small ? 400 : 720) * (1 - Math.exp(-gap / 7)) + slant;
+    h.x = x; h.y = y - 24;
+    if (out && gap > 18) { h.x = -999; continue; }  // pulled up and out of shot
+    let air = 0;
+    for (const n of [Math.floor(lead), Math.ceil(lead)]) {
+      if (n < 1 || n > DATA.fences) continue;
+      const d = (fenceAt(n, y) + 6 - x) / 74; if (Math.abs(d) < 1) air = 32 * (1 - d * d);
+    }
+    drawHorse(x, y, race.time ? race.time * 260 + h.stride : 1.2, colour(h.r), h.r.number, air);
+    if (!small || special(h.r)) {
+      ctx.fillStyle = css("--ink"); ctx.font = `${special(h.r) ? "600 " : ""}${small ? 17 : 13}px system-ui, sans-serif`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(h.r.horse, x - 44, y - 24);
+    }
+  }
+  drawMap(lead);
+  const done = race.time >= 1, running = state.filter(s => !s.out).sort((a, b) => done ? a.h.place - b.h.place : a.gap - b.gap);
+  $("stage").textContent = race.time === 0 ? `${runners.length} runners, ${DATA.fences} fences, 3 miles` : done ? "Result" : lead < 1 ? "They're off" : `Fence ${Math.floor(lead)} of ${DATA.fences}`;
+  $("order").innerHTML = race.time === 0 ? "" : running.map((s, i) =>
+    `<li><span>${i + 1}</span><i class="dot" style="background:var(${colour(s.h.r)})"></i>${s.h.r.horse}</li>`).join("") +
+    state.filter(s => s.out).map(s => `<li><span>–</span><i class="dot" style="background:var(${colour(s.h.r)})"></i>${s.h.r.horse} (pulled up)</li>`).join("");
+}
+const finishTime = () => 1;
+function describe() {
+  if (race.time < 1) { $("result").textContent = ""; return; }
+  const say = r => { const h = race.field.find(x => x.r === r); return h.exit ? "pulled up" : h.place === 1 ? "won" : `came ${nth(h.place)}`; };
+  const first = race.field.find(h => h.place === 1).r;
+  const parts = [`<strong>${first.horse} ${race.mode === "real" ? "won" : "won this made-up race"} at ${first.price}.</strong>`];
+  if (first !== mine) parts.push(`Your horse, ${mine.horse}: ${say(mine)}.`); else parts.push("That was your horse.");
+  if (first !== pick && pick !== mine) parts.push(`The model's pick, ${pick.horse}: ${say(pick)}.`);
+  if (race.mode !== "real") parts.push("Run it again and you may get a different winner.");
+  $("result").innerHTML = parts.join(" ");
+}
+function drawFinish() {
+  // The official margins of the first four, to scale. One length is about 2.4 metres.
+  const W = Math.max(320, Math.min(960, $("finish").clientWidth)), close = runners.filter(r => r.position && r.beaten_by < 1).sort((a, b) => a.position - b.position);
+  const next = runners.find(r => r.position === close.length + 1), left = 130, x = v => W - 24 - v / 0.55 * (W - left - 40);
+  $("finish").innerHTML = `<h3>How close was the real finish?</h3><p class="muted">The first four at the line, to scale. ${next.horse} was next, ${next.beaten_by} lengths behind the winner.</p>` +
+    svg(W, close.length * 32 + 12, `<line x1="${x(0)}" x2="${x(0)}" y1="0" y2="${close.length * 32 + 4}" stroke="var(--ink)" stroke-width="2"/>` + close.map((r, i) => {
+      const y = 18 + i * 32, cm = Math.round(r.beaten_by * 240 / 5) * 5, right = x(r.beaten_by) < W / 2;
+      return `<g data-tip="${r.horse}: ${i ? `${r.beaten_by} lengths behind` : "won"}"><rect x="0" y="${y - 16}" width="${W}" height="32" fill="transparent"/><text class="ink" x="0" y="${y + 4}">${r.horse}</text>
+        <line x1="${left}" x2="${x(r.beaten_by)}" y1="${y}" y2="${y}" stroke="var(--grid)"/><circle cx="${x(r.beaten_by)}" cy="${y}" r="6" fill="var(${colour(r)})" stroke="var(--card)" stroke-width="2"/>
+        <text x="${x(r.beaten_by) + (right ? 12 : -12)}" y="${y + 4}" text-anchor="${right ? "start" : "end"}" style="paint-order:stroke;stroke:var(--card);stroke-width:5px">${i ? `beaten by about ${cm >= 100 ? cm / 100 + " m" : cm + " cm"}` : "won"}</text></g>`;
+    }).join(""), "Distance behind the winner for the first four horses");
+}
+function reset() {
+  cancelAnimationFrame(frame); frame = 0; race = newRace($("mode").value); drawRace(); describe();
+  $("go").textContent = "Start the race";
+  $("racenote").textContent = race.mode === "real"
+    ? "The finishing order and winning margins are official. Positions before the finish are estimated from the published race notes, and distances are not to scale."
+    : `The winner is drawn using the ${race.mode === "form" ? "model" : "market"}'s chances. The rest of the race is invented, and every horse finishes.`;
+}
+function finish() { cancelAnimationFrame(frame); frame = 0; race.time = finishTime(); drawRace(); describe(); $("go").textContent = "Run it again"; }
+function start() {
+  reset(); $("go").textContent = "Restart";
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+  let last = performance.now();
+  const step = now => {
+    race.time += Math.min(now - last, 100) / 30000; last = now;
+    if (race.time >= finishTime()) { finish(); return; }
+    drawRace(); frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+}
+function resize() {
+  const width = canvas.clientWidth, ratio = devicePixelRatio || 1;
+  small = width < 560; view = small ? { w: 600, h: 520 } : { w: 1000, h: 500 };
+  canvas.width = width * ratio; canvas.height = width * ratio * view.h / view.w; canvas.style.height = width * view.h / view.w + "px";
+  scale = canvas.width / view.w; if (race) drawRace();
+}
+function nearest(e) {
+  const box = canvas.getBoundingClientRect(), k = view.w / box.width, x = (e.clientX - box.left) * k, y = (e.clientY - box.top) * k;
+  const near = race.field.map(h => [Math.hypot((h.x - x) / 2, h.y - y), h.r]).sort((a, b) => a[0] - b[0])[0];
+  return near[0] < 26 ? near[1] : null;
+}
+canvas.addEventListener("pointermove", e => { const r = nearest(e); tip(e, r && `<strong>${r.horse}</strong><br>${r.jockey}, ${r.price}`); });
+canvas.addEventListener("pointerleave", e => tip(e, ""));
+canvas.addEventListener("click", e => { const r = nearest(e); if (r) choose(r); });
+
+// ---------- runners ----------
+const HEADS = [["horse", "Horse"], ["price", "Price"], ["form", "Chance of winning"], ["result", "Result"]];
+const rankResult = r => r.position ?? 99;
+function drawRunners() {
+  $("heads").innerHTML = HEADS.map(([k, name]) => `<th ${sort === k ? 'aria-sort="ascending"' : ""}><button data-sort="${k}">${name}${sort === k ? " ↓" : ""}</button></th>`).join("");
+  const order = { horse: (a, b) => a.horse.localeCompare(b.horse), price: (a, b) => b.market - a.market, form: (a, b) => b.form - a.form, result: (a, b) => rankResult(a) - rankResult(b) }[sort];
+  const shown = runners.slice().sort(order);
+  const top = Math.max(...runners.map(r => Math.max(r.form, r.market)));
+  const bar = (v, c) => `<div class="bar"><i style="width:${v / top * 66}%;background:var(${c})"></i>${pct(v)}</div>`;
+  $("runners").innerHTML = shown.map(r => `<tr class="runner ${r === mine ? "chosen" : ""}" data-horse="${r.number}">
+    <td>${r.horse}<small>${[r === pick ? "Model's pick" : "", favourites.includes(r) ? joint : ""].filter(Boolean).join(", ")}</small></td><td>${r.price}</td>
+    <td class="pair">${bar(r.form, "--form")}${bar(r.market, "--market")}</td><td>${outcome(r)}</td></tr>`).join("");
+}
+function drawWhy() {
+  const verb = names => names.length === 1 && ["recent form", "jumping"].includes(names[0]) ? "counts" : "count";
+  const r = mine, f = r.facts, up = r.form > r.market;
+  $("whytitle").textContent = `Why does the model give ${r.horse} ${pct(r.form)}?`;
+  const sorted = DATA.families.map((name, i) => [name, r.why[i]]).sort((a, b) => b[1] - a[1]);
+  const help = sorted.filter(x => x[1] >= 1.1).slice(0, 2).map(x => x[0].toLowerCase()), hurt = sorted.filter(x => x[1] <= 0.9).slice(-2).reverse().map(x => x[0].toLowerCase());
+  $("whytext").textContent = [`An average runner in this race has a ${pct(1 / runners.length, 1)} chance.`,
+    help.length ? `Its ${help.join(" and ")} ${verb(help)} in its favour.` : "Nothing stands out in its favour.",
+    hurt.length ? `Its ${hurt.join(" and ")} ${verb(hurt)} against it.` : "",
+    `The market gives it ${pct(r.market)}, so the model is ${Math.abs(r.form - r.market) < 0.01 ? "about as keen" : up ? "keener" : "less keen"}.`].join(" ");
+  const reach = Math.max(1, ...runners.flatMap(x => x.why.map(v => Math.abs(Math.log(v)))));
+  $("effects").innerHTML = `<p class="muted">Effect on its chance, against the average runner</p>` + DATA.families.map((name, i) => {
+    const v = Math.log(r.why[i]), w = Math.abs(v) / reach * 50;
+    return `<div class="effect"><span>${name}</span><div><i style="${v < 0 ? "right" : "left"}:50%;width:${w}%;background:var(${v < 0 ? "--market" : "--form"});border-radius:${v < 0 ? "4px 0 0 4px" : "0 4px 4px 0"}"></i></div><b>×${r.why[i].toFixed(2)}</b></div>`;
+  }).join("");
+  $("facts").innerHTML = "<p>" + [
+    `Ridden by ${r.jockey}, trained by ${r.trainer}. Age ${r.age}, carrying ${r.weight}.`,
+    `Best recent performance rating ${f.rating_best}, official rating ${f.official_rating}.`,
+    `Beat ${pct(f.beat_3)} of its rivals on average in its last three runs.`,
+    `Previous runs over jumps: ${f.runs}, of which ${f.chase_runs} in chases.`,
+    `Days since its last run: ${f.days_off}.`].join("</p><p>") + "</p>";
+}
+
+// ---------- scoring charts ----------
+const svg = (w, h, body, label) => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`;
+function drawScores() {
+  const base = S["Even chances"].log_loss, rows = [["Form model", "--form"], ["LightGBM", "--muted"], ["Market", "--market"], ["Market and form", "--muted"]];
+  const gain = n => base - S[n].log_loss, top = Math.max(...rows.map(r => gain(r[0])));
+  $("scores").innerHTML = svg(460, 196, rows.map(([n, c], i) => {
+    const y = 14 + i * 46, w = gain(n) / top * 250;
+    return `<g data-tip="${n}: log loss ${S[n].log_loss.toFixed(3)}. Its top pick won ${pct(S[n].top_pick_wins, 0)} of races."><rect x="0" y="${y - 12}" width="460" height="44" fill="transparent"/>
+      <text class="ink" x="0" y="${y + 13}">${n === "Market and form" ? "Both combined" : n}</text>
+      <path d="M130 ${y}h${w - 4}a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h${4 - w}z" fill="var(${c})"/><text class="ink" x="${138 + w}" y="${y + 13}">${gain(n).toFixed(3)}</text></g>`;
+  }).join(""), "Improvement on guessing for each model");
+  const names = { "Model's top pick": "Model's pick", "Favourite": "Favourite", "Every horse the model calls good value": "Model's value bets", "Every horse": "Every horse" };
+  const x = v => 150 + (v + 0.35) / 0.45 * 300, colours = ["--form", "--market", "--form", "--muted"];
+  $("returns").innerHTML = svg(460, 176, [-0.3, -0.2, -0.1, 0, 0.1].map(v => `<line x1="${x(v)}" x2="${x(v)}" y1="0" y2="152" stroke="var(${v ? "--grid" : "--axis"})"/><text x="${x(v)}" y="170" text-anchor="middle">${v ? signed(v).replace(".0", "") : "0%"}</text>`).join("") +
+    Object.entries(names).map(([k, name], i) => {
+      const r = M.returns[k], y = 18 + i * 38;
+      return `<g data-tip="${k}: ${signed(r.return)} over ${count(r.bets)} bets (95% range ${signed(r.low)} to ${signed(r.high)})"><rect x="0" y="${y - 18}" width="460" height="37" fill="transparent"/><text class="ink" x="0" y="${y + 4}">${name}</text>
+        <line x1="${x(r.low)}" x2="${x(r.high)}" y1="${y}" y2="${y}" stroke="var(${colours[i]})" stroke-width="2"/><circle cx="${x(r.return)}" cy="${y}" r="6" fill="var(${colours[i]})" stroke="var(--card)" stroke-width="2"/></g>`;
+    }).join(""), "Return on level stakes for four ways of betting");
+}
+function drawCalibration() {
+  const x = v => 44 + v / 0.7 * 380, y = v => 250 - v / 0.7 * 236;
+  $("calibration").innerHTML = Object.entries(DATA.calibration).map(([name, c]) => {
+    const col = name === "Market" ? "--market" : "--form", ticks = [0, 0.2, 0.4, 0.6];
+    return `<div><h3>${name}</h3>` + svg(440, 290, ticks.map(t => `<line x1="44" x2="424" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="38" y="${y(t) + 4}" text-anchor="end">${pct(t, 0)}</text><text x="${x(t)}" y="268" text-anchor="middle">${pct(t, 0)}</text>`).join("") +
+      `<text x="234" y="286" text-anchor="middle">Predicted chance</text><line x1="${x(0)}" y1="${y(0)}" x2="${x(0.7)}" y2="${y(0.7)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="6 4"/>
+       <polyline points="${c.predicted.map((p, i) => `${x(p)},${y(c.actual[i])}`).join(" ")}" fill="none" stroke="var(${col})" stroke-width="2"/>` +
+      c.predicted.map((p, i) => `<line x1="${x(p)}" x2="${x(p)}" y1="${y(c.low[i])}" y2="${y(c.high[i])}" stroke="var(${col})" stroke-width="2"/><circle cx="${x(p)}" cy="${y(c.actual[i])}" r="5" fill="var(${col})" stroke="var(--card)" stroke-width="2"/>
+        <circle cx="${x(p)}" cy="${y(c.actual[i])}" r="14" fill="transparent" data-tip="Predicted ${pct(p)}, won ${pct(c.actual[i])} (${count(c.runners[i])} runners)"/>`).join(""), `${name}: predicted against actual win rate`) + "</div>";
+  }).join("");
+}
+
+// ---------- choosing ----------
+function drawKey() {
+  const items = [["--yours", `Your horse: ${mine.horse}`], ["--form", `Model's pick: ${pick.horse}`], ["--market", `${joint}: ${favourite.horse}`]];
+  $("key").innerHTML = items.filter(([, t], i) => i === 0 || ![mine, ...(i === 2 ? [pick] : [])].includes([mine, pick, favourite][i]))
+    .map(([c, t]) => `<span><i class="dot" style="background:var(${c})"></i>${t}</span>`).join("") + `<span><i class="dot"></i>Everyone else</span>`;
+}
+function choose(r) { mine = r; $("mine").value = r.number; drawKey(); drawRunners(); drawWhy(); if (race) { drawRace(); describe(); drawFinish(); } }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-sort],[data-horse]"); if (!b) return;
+  if (b.dataset.sort) { sort = b.dataset.sort; drawRunners(); }
+  else choose(runners.find(r => r.number === Number(b.dataset.horse)));
+});
+$("mine").onchange = e => choose(runners.find(r => r.number === Number(e.target.value)));
+$("mode").onchange = reset; $("go").onclick = start; $("skip").onclick = () => { if (!frame) reset(); finish(); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawRace());
+
+document.querySelectorAll(".racecount").forEach(n => n.textContent = count(M.test_races));
+$("headline").innerHTML = `The model picked <strong>${pick.horse}</strong> at ${pct(pick.form)}. ${pick.position === 1 ? "It won." : `It came ${nth(pick.position)}, beaten by a tenth of a length.`} ` +
+  `The winner, <strong>${winner.horse}</strong> at ${winner.price}, had only a ${pct(winner.form)} chance according to the model and ${pct(winner.market)} according to the market.`;
+$("mine").innerHTML = runners.slice().sort((a, b) => a.horse.localeCompare(b.horse)).map(r => `<option value="${r.number}">${r.horse}</option>`).join("");
+const gained = n => S["Even chances"].log_loss - S[n].log_loss;
+$("verdict").textContent = `Not on its own, but it gets close. Across ${count(M.test_races)} top chases from 2020 to 2025, form alone got ${pct(gained("Form model") / gained("Market"))} of the way from guessing to the market's accuracy. ` +
+  `A simple model beat a more complex one (LightGBM). Adding form to the market's prices helped slightly, but the difference could be chance.`;
+choose(mine); drawScores(); drawCalibration(); resize(); reset(); drawFinish();
+new ResizeObserver(resize).observe(canvas.parentElement);
+</script>
+</body>
+</html>
